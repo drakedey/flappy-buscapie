@@ -60,10 +60,11 @@
         z-index: 10;
     }
 
-    .view.hidden {
+    .hidden {
         opacity: 0;
         pointer-events: none;
         z-index: -1;
+        display: none;
     }
 
     /* Login View */
@@ -169,6 +170,10 @@
     }
 
     #login-btn:hover {
+        cursor: pointer;
+    }
+
+    #play-again-btn:hover {
         cursor: pointer;
     }
 
@@ -338,7 +343,7 @@
                     <h2>Ya fue!</h2>
                     <div id="new-record-msg" class="new-record hidden">¡Nuevo Record!</div>
                     <p style="margin: 1rem 0; font-size: 1.2rem;">Puntaje: <span id="final-score">0</span></p>
-                    <button id="play-again-btn">Dale de nuevo</button>
+                    <img src="assets/dalenuevo.png" id="play-again-btn" alt="Rodape" style="width: 300px;">
                     <button id="menu-btn" class="secondary">Menu</button>
                 </div>
             </div>
@@ -573,10 +578,12 @@
                 // Show Overlay
                 document.getElementById('final-score').innerText = this.score;
                 const newRecordEl = document.getElementById('new-record-msg');
+                console.log(result.newHighScore)
                 if (result && result.newHighScore) {
                     newRecordEl.classList.remove('hidden');
                     // Update local user stats
                     currentUser.highScore = result.currentHighScore;
+                    console.log('GERE')
                 } else {
                     newRecordEl.classList.add('hidden');
                 }
