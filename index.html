@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Clone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --bg: #0a0a12;
+            --surface: #1a1a24;
+            --text: #ffffff;
+            --text-dim: #8888aa;
+            --danger: #ff0055;
+            --success: #00ff88;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            max-height: 800px;
+            position: relative;
+            background: var(--surface);
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        /* Views */
+        .view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s ease;
+            padding: 2rem;
+            z-index: 10;
+        }
+
+        .view.hidden {
+            opacity: 0;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Login View */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            margin-top: 1rem;
+        }
+
+        /* Dashboard View */
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Game View */
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #1a1a2e, #16213e);
+        }
+
+        #hud-score {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            font-size: 3rem;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.8);
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+        }
+
+        /* Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            padding: 2rem;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .leaderboard-list {
+            width: 100%;
+            max-height: 60%;
+            overflow-y: auto;
+            margin: 1rem 0;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .leaderboard-item.current-user {
+            background: rgba(0, 242, 255, 0.1);
+            border-radius: 8px;
+            border: 1px solid var(--primary);
+            font-weight: bold;
+        }
+
+        .rank {
+            width: 30px;
+            color: var(--text-dim);
+        }
+
+        .name {
+            flex: 1;
+            text-align: left;
+            padding-left: 1rem;
+        }
+
+        .score {
+            color: var(--success);
+        }
+
+        /* Game Over Modal */
+        .game-over-modal {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .new-record {
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app">
+        <!-- View 1: Login -->
+        <div id="view-login" class="view">
+            <div class="card">
+                <h1>Flappy Clone</h1>
+                <input type="text" id="username-input" placeholder="Enter Username" maxlength="15">
+                <button id="login-btn">ENTER GAME</button>
+            </div>
+        </div>
+
+        <!-- View 2: Dashboard -->
+        <div id="view-dashboard" class="view hidden">
+            <h1>Dashboard</h1>
+            <div class="stats-container">
+                <div class="stat-box">
+                    <div class="stat-label">Player</div>
+                    <div class="stat-value" id="dash-username">-</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Best Score</div>
+                    <div class="stat-value" id="dash-highscore">0</div>
+                </div>
+            </div>
+            <button id="start-game-btn">START NEW GAME</button>
+            <button id="view-leaderboard-btn" class="secondary">LEADERBOARD</button>
+        </div>
+
+        <!-- View 3: Game Area -->
+        <div id="view-game" class="view hidden" style="padding: 0;">
+            <canvas id="game-canvas"></canvas>
+            <div id="hud-score">0</div>
+
+            <!-- Game Over Overlay -->
+            <div id="overlay-gameover" class="overlay hidden">
+                <div class="game-over-modal">
+                    <h2>GAME OVER</h2>
+                    <div id="new-record-msg" class="new-record hidden">NEW RECORD!</div>
+                    <p style="margin: 1rem 0; font-size: 1.2rem;">Score: <span id="final-score">0</span></p>
+                    <button id="play-again-btn">PLAY AGAIN</button>
+                    <button id="menu-btn" class="secondary">MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Overlay -->
+        <div id="overlay-leaderboard" class="overlay hidden">
+            <div class="card" style="height: 80%; display: flex; flex-direction: column;">
+                <h2>Leaderboard</h2>
+                <div class="leaderboard-list" id="leaderboard-list">
+                    <!-- Items injected here -->
+                </div>
+                <button id="close-leaderboard-btn" class="secondary">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Asset Management ---
+        // Swap these to URLs to use images.
+        // Example: birdImageSrc = 'assets/bird.png';
+        const birdImageSrc = null;
+        const pipeImageSrc = null;
+
+        const ASSETS = {
+            bird: { src: birdImageSrc, color: '#FFD700', img: new Image() },
+            pipe: { src: pipeImageSrc, color: '#00ff88', img: new Image() }
+        };
+
+        if (ASSETS.bird.src) ASSETS.bird.img.src = ASSETS.bird.src;
+        if (ASSETS.pipe.src) ASSETS.pipe.img.src = ASSETS.pipe.src;
+
+        // --- State & Config ---
+        const API_URL = 'http://localhost:3000/api';
+        let currentUser = null; // { id, username, highScore }
+
+        // --- Game Engine ---
+        class Game {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+
+                this.state = 'IDLE'; // IDLE, PLAYING, GAMEOVER
+                this.frames = 0;
+                this.score = 0;
+                this.speed = 3;
+
+                this.bird = {
+                    x: 50,
+                    y: 150,
+                    w: 30,
+                    h: 30,
+                    velocity: 0,
+                    gravity: 0.25,
+                    jump: 4.6,
+                    rotation: 0
+                };
+
+                this.pipes = [];
+                this.pipeSpawnRate = 120; // Frames
+                this.pipeGap = 150;
+                this.pipeWidth = 50;
+
+                // Bind loop
+                this.loop = this.loop.bind(this);
+
+                // Input
+                window.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        if (this.state === 'PLAYING') this.flap();
+                    }
+                });
+
+                // Touch for mobile
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (this.state === 'PLAYING') this.flap();
+                });
+            }
+
+            resize() {
+                this.canvas.width = this.canvas.parentElement.clientWidth;
+                this.canvas.height = this.canvas.parentElement.clientHeight;
+            }
+
+            start() {
+                this.state = 'PLAYING';
+                this.score = 0;
+                this.frames = 0;
+                this.pipes = [];
+                this.bird.y = this.canvas.height / 2;
+                this.bird.velocity = 0;
+                updateHud(0);
+                hideOverlay('overlay-gameover');
+                this.loop();
+            }
+
+            flap() {
+                this.bird.velocity = -this.bird.jump;
+            }
+
+            update() {
+                // Bird Physics
+                this.bird.velocity += this.bird.gravity;
+                this.bird.y += this.bird.velocity;
+
+                // Collision with floor/ceiling
+                if (this.bird.y + this.bird.h >= this.canvas.height || this.bird.y <= 0) {
+                    this.gameOver();
+                }
+
+                // Pipes
+                if (this.frames % this.pipeSpawnRate === 0) {
+                    const topHeight = Math.random() * (this.canvas.height - this.pipeGap - 100) + 50;
+                    this.pipes.push({
+                        x: this.canvas.width,
+                        y: topHeight, // Bottom of top pipe
+                        passed: false
+                    });
+                }
+
+                for (let i = 0; i < this.pipes.length; i++) {
+                    let p = this.pipes[i];
+                    p.x -= this.speed;
+
+                    // Collision Logic
+                    // Bird Rect: this.bird.x, this.bird.y, this.bird.w, this.bird.h
+                    // Top Pipe: p.x, 0, this.pipeWidth, p.y
+                    // Bottom Pipe: p.x, p.y + this.pipeGap, this.pipeWidth, canvas.height - ...
+
+                    if (
+                        this.bird.x < p.x + this.pipeWidth &&
+                        this.bird.x + this.bird.w > p.x &&
+                        (this.bird.y < p.y || this.bird.y + this.bird.h > p.y + this.pipeGap)
+                    ) {
+                        this.gameOver();
+                    }
+
+                    // Score
+                    if (p.x + this.pipeWidth < this.bird.x && !p.passed) {
+                        this.score++;
+                        p.passed = true;
+                        updateHud(this.score);
+                    }
+
+                    // Remove off-screen
+                    if (p.x + this.pipeWidth < 0) {
+                        this.pipes.shift();
+                        i--;
+                    }
+                }
+
+                this.frames++;
+            }
+
+            draw() {
+                // Clear
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Draw Pipes
+                for (let p of this.pipes) {
+                    // Uncomment to use image
+                    // if (ASSETS.pipe.src) { ... } else { ... }
+
+                    // Top Pipe
+                    this.drawRectOrImage(ASSETS.pipe, p.x, 0, this.pipeWidth, p.y);
+                    // Bottom Pipe
+                    this.drawRectOrImage(ASSETS.pipe, p.x, p.y + this.pipeGap, this.pipeWidth, this.canvas.height - (p.y + this.pipeGap));
+                }
+
+                // Draw Bird
+                this.drawRectOrImage(ASSETS.bird, this.bird.x, this.bird.y, this.bird.w, this.bird.h);
+            }
+
+            drawRectOrImage(asset, x, y, w, h) {
+                if (asset.src && asset.img.complete) {
+                    this.ctx.drawImage(asset.img, x, y, w, h);
+                } else {
+                    this.ctx.fillStyle = asset.color;
+                    this.ctx.fillRect(x, y, w, h);
+                    // Simple border
+                    this.ctx.strokeStyle = '#000';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.strokeRect(x, y, w, h);
+                }
+            }
+
+            loop() {
+                if (this.state !== 'PLAYING') return;
+                this.update();
+                this.draw();
+                requestAnimationFrame(this.loop);
+            }
+
+            async gameOver() {
+                this.state = 'GAMEOVER';
+
+                // Submit Score
+                const result = await submitScore(currentUser.id, this.score, currentUser.username);
+
+                // Show Overlay
+                document.getElementById('final-score').innerText = this.score;
+                const newRecordEl = document.getElementById('new-record-msg');
+                if (result && result.newHighScore) {
+                    newRecordEl.classList.remove('hidden');
+                    // Update local user stats
+                    currentUser.highScore = result.currentHighScore;
+                } else {
+                    newRecordEl.classList.add('hidden');
+                }
+
+                showOverlay('overlay-gameover');
+            }
+        }
+
+        const game = new Game('game-canvas');
+
+        // --- API Integration ---
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            try {
+                const options = {
+                    method,
+                    headers: { 'Content-Type': 'application/json' }
+                };
+                if (body) options.body = JSON.stringify(body);
+
+                const res = await fetch(`${API_URL}${endpoint}`, options);
+                if (!res.ok) throw new Error(`API Error: ${res.statusText}`);
+                return await res.json();
+            } catch (err) {
+                console.error(err);
+                alert('Network Error: ' + err.message);
+                return null;
+            }
+        }
+
+        async function login(username) {
+            const data = await apiCall('/users', 'POST', { username });
+            if (data) {
+                currentUser = data;
+                showDashboard();
+            }
+        }
+
+        async function submitScore(userId, score, username) {
+            // Sending both userId and username to be robust
+            return await apiCall('/scores', 'POST', { userId, score, username });
+        }
+
+        async function loadLeaderboard() {
+            const data = await apiCall('/leaderboard');
+            if (data) {
+                renderLeaderboard(data);
+            }
+        }
+
+        // --- UI Logic ---
+        function switchView(viewId) {
+            document.querySelectorAll('.view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        function showOverlay(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function hideOverlay(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('dash-username').innerText = currentUser.username;
+            document.getElementById('dash-highscore').innerText = currentUser.highScore;
+            switchView('view-dashboard');
+        }
+
+        function renderLeaderboard(data) {
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = '';
+            data.forEach((entry, index) => {
+                const div = document.createElement('div');
+                div.className = 'leaderboard-item';
+                if (currentUser && entry.username === currentUser.username) {
+                    div.classList.add('current-user');
+                }
+                div.innerHTML = `
+                <span class="rank">#${index + 1}</span>
+                <span class="name">${entry.username}</span>
+                <span class="score">${entry.score}</span>
+            `;
+                list.appendChild(div);
+            });
+        }
+
+        function updateHud(score) {
+            document.getElementById('hud-score').innerText = score;
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('login-btn').addEventListener('click', () => {
+            const username = document.getElementById('username-input').value.trim();
+            if (username) login(username);
+        });
+
+        document.getElementById('start-game-btn').addEventListener('click', () => {
+            switchView('view-game');
+            game.resize(); // Ensure canvas size is correct
+            game.start();
+        });
+
+        document.getElementById('view-leaderboard-btn').addEventListener('click', () => {
+            loadLeaderboard();
+            showOverlay('overlay-leaderboard');
+        });
+
+        document.getElementById('close-leaderboard-btn').addEventListener('click', () => {
+            hideOverlay('overlay-leaderboard');
+        });
+
+        document.getElementById('play-again-btn').addEventListener('click', () => {
+            game.start();
+        });
+
+        document.getElementById('menu-btn').addEventListener('click', () => {
+            hideOverlay('overlay-gameover');
+            // Refresh stats?
+            if (currentUser) {
+                apiCall(`/users/${currentUser.username}`).then(data => {
+                    if (data) currentUser = data;
+                    showDashboard();
+                });
+            } else {
+                showDashboard();
+            }
+        });
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('view-game').classList.contains('hidden')) {
+                game.resize();
+            }
+        });
+
+    </script>
+</body>
+
+</html>

@@ -1,10 +1,20 @@
 export interface LeaderboardEntry {
+    id?: number;
     username: string;
     score: number;
-    rank?: number; // We will calculate this
+    rank?: number;
+    created_at?: string;
+    updated_at?: string;
 }
 
 export interface ScoreSubmission {
-    username: string;
+    userId?: number;
+    username?: string;
     score: number;
+}
+
+export interface UserResponse {
+    id: number;
+    username: string;
+    highScore: number;
 }
