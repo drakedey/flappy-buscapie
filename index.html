@@ -343,8 +343,8 @@
         // --- Asset Management ---
         // Swap these to URLs to use images.
         // Example: birdImageSrc = 'assets/bird.png';
-        const birdImageSrc = null;
-        const pipeImageSrc = null;
+        const birdImageSrc = 'assets/bird.png';
+        const pipeImageSrc = 'assets/pipe.png';
 
         const ASSETS = {
             bird: { src: birdImageSrc, color: '#FFD700', img: new Image() },
@@ -363,6 +363,32 @@
             constructor(canvasId) {
                 this.canvas = document.getElementById(canvasId);
                 this.ctx = this.canvas.getContext('2d');
+                this.resize();
+
+                this.state = 'IDLE'; // IDLE, PLAYING, GAMEOVER
+                this.frames = 0;
+                this.score = 0;
+                this.speed = 3;
+
+                this.bird = {
+                    x: 50,
+                    y: 150,
+                    w: 30,
+                    h: 30,
+                    velocity: 0,
+                    gravity: 0.25,
+                    jump: 4.6,
+                    rotation: 0
+                };
+
+                this.pipes = [];
+                this.pipeSpawnRate = 120; // Frames
+                this.pipeGap = 150;
+                this.pipeWidth = 50;
+
+                // Bind loop
+                this.loop = this.loop.bind(this);
+
                 this.resize();
 
                 this.state = 'IDLE'; // IDLE, PLAYING, GAMEOVER
